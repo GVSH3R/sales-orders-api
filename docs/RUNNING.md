@@ -54,6 +54,17 @@ $env:DB_PASSWORD = -join ($dbBytes | ForEach-Object { $_.ToString("x2") })
 
 If you change `APP_JWT_SECRET`, tokens issued earlier stop working. `DB_PASSWORD` only takes effect the first time the PostgreSQL volume is created. To change it later, run `docker compose down -v` to reset the data.
 
+### Optional: keep the secrets in a `.env` file
+
+Instead of exporting the variables in every terminal, create a file named `.env` in the project folder, next to `docker-compose.yml`. Compose reads it automatically, and it is git-ignored:
+
+```text
+APP_JWT_SECRET=paste-the-value-you-generated
+DB_PASSWORD=paste-the-value-you-generated
+```
+
+Use the values you generated above, and keep this file private.
+
 ## 3. Start the API and the database
 
 The same command works on all three systems:
@@ -63,6 +74,26 @@ docker compose up --build
 ```
 
 This starts PostgreSQL 17 on `localhost:5432` and the API on `http://localhost:8080`, with sample catalog items and the dev token endpoint enabled.
+
+### Optional: run the full stack (API, database, and Angular web)
+
+The repository also has `docker-compose.fullstack.yml`, which adds the Angular frontend on `http://localhost:4321`. The `sales-orders-web` repository must be in the same parent folder as this one. To use the full stack by default, add this line to your `.env` file:
+
+```text
+COMPOSE_FILE=docker-compose.fullstack.yml
+```
+
+Then the same command starts all three services:
+
+```bash
+docker compose up --build
+```
+
+Check which services Compose will start with `docker compose config --services`. It should print `postgres`, `api`, and `web`. Then open `http://localhost:4321` in your browser.
+
+Without `COMPOSE_FILE`, Compose uses `docker-compose.yml`, which starts only the API and the database.
+
+Do not run `npm start` in the web repository while the `web` container is running. Both use port `4321`. To switch to `npm start`, stop the container first with `docker compose stop web`.
 
 Check that the API is up. On Windows PowerShell use `curl.exe` (not `curl`, which is an alias for a different command):
 
@@ -108,6 +139,8 @@ The full suite needs Docker running, because the integration tests start Postgre
 ## Troubleshooting
 
 - **Compose says `Set APP_JWT_SECRET before starting` (or `DB_PASSWORD`):** the variable is missing in the current terminal. Export it again (step 2).
-- **Port `8080` or `5432` is already in use:** stop the other process, or change the host port in `docker-compose.yml`.
+- **Port `8080`, `5432`, or `4321` is already in use:** stop the other process, or change the host port in the Compose file you are using. For `4321`, the usual cause is an `npm start` still running in the web repository.
+- **`docker compose` starts only postgres and api:** `COMPOSE_FILE` is missing from `.env`. Add it (step 3) and run `docker compose config --services` to confirm.
+- **The web page at `localhost:4321` shows an unstyled page or fails to call the API:** rebuild the web image with `docker compose up -d --build web`, then reload with a hard refresh (`Cmd + Shift + R` on macOS, `Ctrl + Shift + R` on Windows and Linux).
 - **Authentication fails with the database after changing `DB_PASSWORD`:** reset the volume with `docker compose down -v`, then start again.
 - **Integration tests fail with a Docker error:** make sure Docker Desktop (or the Docker daemon on Linux) is running. On Linux, check that your user is in the `docker` group.

@@ -20,19 +20,34 @@ The project is organized by feature (`item/`, `order/`, `security/`, `common/`):
 
 Step-by-step instructions for macOS, Windows, and Linux, including how to create the secrets and get a token, are in [docs/RUNNING.md](docs/RUNNING.md). The short version:
 
-Before starting, generate and export `APP_JWT_SECRET` (required, at least 32 bytes) and `DB_PASSWORD`. Compose refuses to start if either is missing:
+The repository ships two Compose files:
+- `docker-compose.yml`: PostgreSQL 17 and the API.
+- `docker-compose.fullstack.yml`: the same services plus the Angular frontend, served by Nginx on `http://localhost:4321`. It expects the `sales-orders-web` repository to sit next to this one (or set `WEB_CONTEXT` to its path).
+
+Compose needs two secrets. It refuses to start if either is missing: `APP_JWT_SECRET` (at least 32 bytes) and `DB_PASSWORD`. Put them in a `.env` file next to the Compose files (it is git-ignored and Compose reads it automatically), and select the full stack with `COMPOSE_FILE`:
 
 ```bash
-export APP_JWT_SECRET="$(openssl rand -base64 48)"
-export DB_PASSWORD="$(openssl rand -hex 16)"
+APP_JWT_SECRET=<openssl rand -base64 48>
+DB_PASSWORD=<openssl rand -hex 16>
+COMPOSE_FILE=docker-compose.fullstack.yml
+```
+
+Then start everything with:
+
+```bash
 docker compose up --build
 ```
 
-Export both variables in every new terminal. If `APP_JWT_SECRET` changes, previously issued tokens stop working. `DB_PASSWORD` is only set the first time PostgreSQL creates its volume; if you change it later, either reuse the original password or reset the volume with `docker compose down -v`.
+Without `COMPOSE_FILE`, Compose uses `docker-compose.yml` and starts only the API and the database. You can also export the two secrets in each terminal instead of using `.env`.
+
+If `APP_JWT_SECRET` changes, previously issued tokens stop working. `DB_PASSWORD` is only set the first time PostgreSQL creates its volume; if you change it later, either reuse the original password or reset the volume with `docker compose down -v`.
 
 This starts:
 - PostgreSQL 17 on `localhost:5432` (`sales_orders`, user `sales_user`, password = `DB_PASSWORD`).
 - The API on `http://localhost:8080` with dev seed data (`db/seed`), the dev token endpoint enabled, and timezone `America/Mexico_City`.
+- With the full stack, the Angular app on `http://localhost:4321`. Its `/api` calls are proxied to the API inside the Docker network, so the browser never needs CORS.
+
+Stop the stack with `docker compose down` (keeps the data) or `docker compose down -v` (deletes the database volume).
 
 ## Running Locally (without Docker)
 
@@ -75,7 +90,7 @@ Run the full check suite (Spotless + SpotBugs + unit tests + Testcontainers):
 ## Security and Observability
 
 - All `/api/items` and `/api/orders` endpoints require a valid `Bearer` JWT (Spring Security OAuth2 Resource Server) with scopes checked via `@PreAuthorize`: `items.read`, `items.write`, `orders.read`, `orders.write`, `orders.cancel`.
-- The dev endpoint `POST /api/auth/token` is **disabled by default** (`app.auth.dev-token-enabled=false`) and only turned on in `docker-compose.yml` and tests.
+- The dev endpoint `POST /api/auth/token` is **disabled by default** (`app.auth.dev-token-enabled=false`) and only turned on in the Docker Compose files and tests.
 - Actuator exposes Kubernetes probes (`/actuator/health/liveness`, `/actuator/health/readiness`), `/actuator/info`, and `/actuator/prometheus`, with `server.shutdown: graceful`.
 - Business events (order created/cancelled, item created/updated, dev token issued) are logged via SLF4J to stdout with `requestId` in MDC and in the `X-Request-Id` header. Local output is plain text; for Datadog or Splunk JSON ingestion, set `LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash`. The app ships no vendor agents and never logs tokens, secrets, or customer names.
 
@@ -112,7 +127,7 @@ Each order returns: `id`, `createdAt` (`dd/MM/yyyy`), `cancelledAt` (`dd/MM/yyyy
 
 Import `postman/sales-orders-api.postman_collection.json` into Postman. Run **Get dev JWT** first (with `docker compose up` running) and the token is saved automatically to `{{token}}`.
 
-## Client Repositories
+## Ecosystem Repositories
 
-- **Web Client (Angular 22):** https://github.com/GVSH3R/sales-orders-web
+- **Web Client (Angular):** https://github.com/GVSH3R/sales-orders-web
 - **Mobile Client (Flutter):** https://github.com/GVSH3R/sales-orders-flutter
