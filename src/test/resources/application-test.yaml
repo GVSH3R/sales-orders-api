@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    password: test-only-db-password
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/seed
+
+app:
+  timezone: UTC
+  auth:
+    dev-token-enabled: true
+  jwt:
+    secret: test-only-jwt-secret-key-at-least-32-bytes-long

@@ -1,0 +1,165 @@
+{
+  "info": {
+    "name": "Sales Orders Management REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth (JWT)",
+      "item": [
+        {
+          "name": "Get dev JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.accessToken) { pm.collectionVariables.set('token', data.accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo-user\",\n  \"scopes\": [\"items.read\", \"items.write\", \"orders.read\", \"orders.write\", \"orders.cancel\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Item Catalog",
+      "item": [
+        {
+          "name": "List items (paginated)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/items?page=0&size=20"
+          }
+        },
+        {
+          "name": "Create item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Studio Headphones\",\n  \"price\": 1200.00\n}"
+            },
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Update item price (promo)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 950.00\n}"
+            },
+            "url": "{{baseUrl}}/api/items/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sales Orders",
+      "item": [
+        {
+          "name": "Create order (from catalog)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Ana Lopez\",\n  \"items\": [\n    { \"itemId\": 1, \"quantity\": 1 },\n    { \"itemId\": 2, \"quantity\": 2 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Create order (catalog + manual item)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Carlos Perez\",\n  \"items\": [\n    { \"itemId\": 1, \"quantity\": 1 },\n    { \"name\": \"Protective Sleeve\", \"price\": 350.00, \"quantity\": 1 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "List orders (paginated)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders?page=0&size=20"
+          }
+        },
+        {
+          "name": "List orders (with date filters)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?createdFrom=01/01/2026&createdTo=31/12/2026&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"],
+              "query": [
+                { "key": "createdFrom", "value": "01/01/2026" },
+                { "key": "createdTo", "value": "31/12/2026" },
+                { "key": "cancelledFrom", "value": "01/01/2026", "disabled": true },
+                { "key": "cancelledTo", "value": "31/12/2026", "disabled": true },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get order by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders/1"
+          }
+        },
+        {
+          "name": "Cancel order by ID",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders/1/cancel"
+          }
+        }
+      ]
+    }
+  ]
+}

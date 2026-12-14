@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: sales-orders-api
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sales_orders}
+    username: ${DB_USERNAME:sales_user}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+# Plain text in local dev, with requestId to trace each request. Datadog and Splunk
+# read JSON from stdout, so no vendor agent is needed inside the app.
+# To switch to JSON output: LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%X{requestId:-}] %logger{36} : %m %kvp%n%wEx"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+
+app:
+  timezone: ${APP_TIMEZONE:UTC}
+  tax-rate: ${APP_TAX_RATE:0.16}
+  auth:
+    dev-token-enabled: ${APP_AUTH_DEV_TOKEN_ENABLED:false}
+  jwt:
+    secret: ${APP_JWT_SECRET}
+    expiration-seconds: ${APP_JWT_EXPIRATION_SECONDS:3600}

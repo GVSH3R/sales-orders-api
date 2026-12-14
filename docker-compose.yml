@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sales-orders-db
+    environment:
+      POSTGRES_DB: sales_orders
+      POSTGRES_USER: sales_user
+      POSTGRES_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD before starting: export DB_PASSWORD="$(openssl rand -hex 16)"}'
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sales_user -d sales_orders"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sales-orders-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/sales_orders
+      DB_USERNAME: sales_user
+      DB_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD before starting: export DB_PASSWORD="$(openssl rand -hex 16)"}'
+      FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/seed
+      APP_TIMEZONE: America/Mexico_City
+      APP_TAX_RATE: "0.16"
+      APP_AUTH_DEV_TOKEN_ENABLED: "true"
+      APP_JWT_SECRET: '${APP_JWT_SECRET:?Set APP_JWT_SECRET before starting: export APP_JWT_SECRET="$(openssl rand -base64 48)"}'
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
