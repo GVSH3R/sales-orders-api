@@ -111,3 +111,8 @@ Each order returns: `id`, `createdAt` (`dd/MM/yyyy`), `cancelledAt` (`dd/MM/yyyy
 ## Postman Collection
 
 Import `postman/sales-orders-api.postman_collection.json` into Postman. Run **Get dev JWT** first (with `docker compose up` running) and the token is saved automatically to `{{token}}`.
+
+## Client Repositories
+
+- **Web Client (Angular 22):** https://github.com/GVSH3R/sales-orders-web
+- **Mobile Client (Flutter):** https://github.com/GVSH3R/sales-orders-flutter
